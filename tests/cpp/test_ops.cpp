@@ -5,11 +5,12 @@
 
 #include "cortex/ops.h"
 #include "cortex/tensor.h"
+#include "test_helpers.h"
 
 using namespace cortex;
 
 TEST(Ops, SoftmaxSumsToOne) {
-  auto x = Tensor::from_buffer({2, 3}, DType::Float32, (float[]){1, 2, 3, 0, 0, 0});
+  auto x = Tensor::from_buffer({2, 3}, DType::Float32, floats({1, 2, 3, 0, 0, 0}).data());
   auto y = softmax(x, 1)->to_float_vector();
   EXPECT_NEAR(y[0] + y[1] + y[2], 1.0f, 1e-6);
   EXPECT_NEAR(y[3] + y[4] + y[5], 1.0f, 1e-6);
@@ -17,20 +18,20 @@ TEST(Ops, SoftmaxSumsToOne) {
 }
 
 TEST(Ops, LogSoftmaxIsStableForLargeInputs) {
-  auto x = Tensor::from_buffer({1, 3}, DType::Float32, (float[]){1000.0f, 1001.0f, 1002.0f});
+  auto x = Tensor::from_buffer({1, 3}, DType::Float32, floats({1000.0f, 1001.0f, 1002.0f}).data());
   auto y = log_softmax(x, 1)->to_float_vector();
   for (float v : y) EXPECT_TRUE(std::isfinite(v));
   EXPECT_NEAR(std::exp(y[0]) + std::exp(y[1]) + std::exp(y[2]), 1.0, 1e-5);
 }
 
 TEST(Ops, CrossEntropyMatchesClosedForm) {
-  auto logits = Tensor::from_buffer({2, 2}, DType::Float64, (double[]){0.0, 0.0, 0.0, 0.0});
+  auto logits = Tensor::from_buffer({2, 2}, DType::Float64, doubles({0.0, 0.0, 0.0, 0.0}).data());
   auto loss = cross_entropy(logits, {0, 0});
   EXPECT_NEAR(loss->item(), std::log(2.0), 1e-12);
 }
 
 TEST(Ops, EmbeddedRowsComeFromTheWeightTable) {
-  auto weight = Tensor::from_buffer({3, 2}, DType::Float32, (float[]){0, 1, 2, 3, 4, 5});
+  auto weight = Tensor::from_buffer({3, 2}, DType::Float32, floats({0, 1, 2, 3, 4, 5}).data());
   auto out = embedding(weight, {2, 0})->to_float_vector();
   EXPECT_FLOAT_EQ(out[0], 4.0f);
   EXPECT_FLOAT_EQ(out[1], 5.0f);
@@ -68,7 +69,7 @@ TEST(Ops, ConvolutionWithStrideAndPadding) {
 }
 
 TEST(Ops, LayerNormNormalisesRows) {
-  auto x = Tensor::from_buffer({2, 3}, DType::Float64, (double[]){1, 2, 3, 2, 4, 6});
+  auto x = Tensor::from_buffer({2, 3}, DType::Float64, doubles({1, 2, 3, 2, 4, 6}).data());
   auto w = Tensor::ones({3}, DType::Float64);
   auto b = Tensor::zeros({3}, DType::Float64);
   auto y = layer_norm(x, w, b);
@@ -78,7 +79,7 @@ TEST(Ops, LayerNormNormalisesRows) {
 }
 
 TEST(Ops, ArgmaxRowsFindsLargestLogit) {
-  auto logits = Tensor::from_buffer({2, 3}, DType::Float32, (float[]){0.1f, 0.9f, 0.2f, 5.0f, 1.0f, 2.0f});
+  auto logits = Tensor::from_buffer({2, 3}, DType::Float32, floats({0.1f, 0.9f, 0.2f, 5.0f, 1.0f, 2.0f}).data());
   auto best = argmax_rows(logits);
   ASSERT_EQ(best.size(), 2u);
   EXPECT_EQ(best[0], 1);
@@ -86,7 +87,7 @@ TEST(Ops, ArgmaxRowsFindsLargestLogit) {
 }
 
 TEST(Ops, ReductionsMatchReference) {
-  auto x = Tensor::from_buffer({2, 3}, DType::Float64, (double[]){1, 2, 3, 4, 5, 6});
+  auto x = Tensor::from_buffer({2, 3}, DType::Float64, doubles({1, 2, 3, 4, 5, 6}).data());
   EXPECT_DOUBLE_EQ(sum(x)->item(), 21.0);
   EXPECT_DOUBLE_EQ(mean(x)->item(), 3.5);
   auto col = sum(x, 0, false)->to_double_vector();

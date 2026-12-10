@@ -5,6 +5,7 @@
 
 #include "cortex/ops.h"
 #include "cortex/tensor.h"
+#include "test_helpers.h"
 
 using namespace cortex;
 
@@ -65,8 +66,8 @@ TEST(Tensor, BroadcastingShapes) {
 }
 
 TEST(Tensor, ElementwiseBroadcastMatchesValues) {
-  auto a = Tensor::from_buffer({2, 3}, DType::Float32, (float[]){0, 1, 2, 3, 4, 5});
-  auto b = Tensor::from_buffer({3}, DType::Float32, (float[]){10, 20, 30});
+  auto a = Tensor::from_buffer({2, 3}, DType::Float32, floats({0, 1, 2, 3, 4, 5}).data());
+  auto b = Tensor::from_buffer({3}, DType::Float32, floats({10, 20, 30}).data());
   auto c = add(a, b);
   ASSERT_EQ(c->shape(), (ShapeVec{2, 3}));
   auto values = c->to_float_vector();
@@ -76,8 +77,8 @@ TEST(Tensor, ElementwiseBroadcastMatchesValues) {
 }
 
 TEST(Tensor, MatmulMatchesHandComputation) {
-  auto a = Tensor::from_buffer({2, 2}, DType::Float32, (float[]){1, 2, 3, 4});
-  auto b = Tensor::from_buffer({2, 2}, DType::Float32, (float[]){5, 6, 7, 8});
+  auto a = Tensor::from_buffer({2, 2}, DType::Float32, floats({1, 2, 3, 4}).data());
+  auto b = Tensor::from_buffer({2, 2}, DType::Float32, floats({5, 6, 7, 8}).data());
   auto c = matmul(a, b);
   auto v = c->to_float_vector();
   EXPECT_FLOAT_EQ(v[0], 19.0f);
