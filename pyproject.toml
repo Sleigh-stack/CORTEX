@@ -1,0 +1,50 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "cortex-ml"
+version = "0.1.0"
+description = "A from-scratch machine learning framework: native tensor engine, autograd, neural network primitives and an interactive research environment."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Vedant", email = "sleigh.stack@users.noreply.github.com" }]
+keywords = ["machine-learning", "autograd", "tensor", "cpp", "deep-learning", "from-scratch"]
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+studio = ["fastapi>=0.110", "uvicorn[standard]>=0.28", "python-multipart>=0.0.9"]
+dev = ["pytest>=7", "pybind11>=2.12", "cmake>=3.20", "ninja"]
+
+[project.urls]
+Homepage = "https://github.com/Sleigh-stack/CORTEX"
+Documentation = "https://github.com/Sleigh-stack/CORTEX/tree/main/docs"
+Source = "https://github.com/Sleigh-stack/CORTEX"
+
+[tool.scikit-build]
+minimum-version = "0.10"
+cmake.version = ">=3.20"
+wheel.packages = ["python/cortex"]
+build-dir = "build/{wheel_tag}"
+cmake.args = ["-DCORTEX_BUILD_TESTS=OFF"]
+sdist.include = [
+  "core/**",
+  "bindings/**",
+  "python/**",
+  "CMakeLists.txt",
+  "docs/**",
+  "assets/**",
+  "README.md",
+  "LICENSE",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,67 @@
+{
+  "cortex_version": "0.1.0",
+  "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "threads": 16,
+  "date": "2026-12-10",
+  "ops": [
+    {
+      "op": "matmul 128x128",
+      "cortex_ms": 0.284,
+      "numpy_ms": 0.055,
+      "cortex_gflops": 14.75,
+      "numpy_gflops": 76.4
+    },
+    {
+      "op": "matmul 256x256",
+      "cortex_ms": 0.913,
+      "numpy_ms": 0.235,
+      "cortex_gflops": 36.74,
+      "numpy_gflops": 142.78
+    },
+    {
+      "op": "matmul 512x512",
+      "cortex_ms": 2.775,
+      "numpy_ms": 0.955,
+      "cortex_gflops": 96.73,
+      "numpy_gflops": 281.17
+    },
+    {
+      "op": "add 1M float32",
+      "cortex_ms": 1.094,
+      "numpy_ms": 0.825,
+      "cortex_gflops": 0.914,
+      "numpy_gflops": 1.212
+    },
+    {
+      "op": "relu 1M float32",
+      "cortex_ms": 4.022,
+      "numpy_ms": 0.698,
+      "cortex_gflops": 0.249,
+      "numpy_gflops": 1.433
+    },
+    {
+      "op": "softmax 512x512",
+      "cortex_ms": 1.581,
+      "numpy_ms": 0.96,
+      "cortex_gflops": null,
+      "numpy_gflops": null
+    },
+    {
+      "op": "conv2d 1x3x32x32, 8@3x3",
+      "cortex_ms": 0.202,
+      "numpy_ms": null,
+      "cortex_gflops": null,
+      "numpy_gflops": null
+    }
+  ],
+  "training": {
+    "op": "train 784-256-10, batch 64",
+    "steps": 40,
+    "steps_per_second": 68.32,
+    "samples_per_second": 4372.6,
+    "ms_per_step": 14.64
+  },
+  "torch": null
+}
