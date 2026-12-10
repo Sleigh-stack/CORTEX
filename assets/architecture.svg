@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="660" viewBox="0 0 1240 660" role="img" aria-label="CORTEX architecture diagram">
+  <rect width="1240" height="660" fill="#08090c"/>
+  <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace">
+    <text x="48" y="52" fill="#8f7bff" font-size="11" letter-spacing="4">CORTEX / SYSTEM LAYERS</text>
+    <text x="48" y="80" fill="#5b6270" font-size="11" letter-spacing="1.6">Every box below is implemented in this repository.</text>
+
+    <!-- Python layer -->
+    <rect x="48" y="110" width="330" height="152" fill="#0c0e13" stroke="#222734"/>
+    <text x="66" y="136" fill="#d5d9e0" font-size="13" letter-spacing="2">PYTHON API</text>
+    <text x="66" y="162" fill="#8a919e" font-size="11">cortex.nn — layers, attention, losses</text>
+    <text x="66" y="184" fill="#8a919e" font-size="11">cortex.optim — SGD, momentum, Adam, AdamW</text>
+    <text x="66" y="206" fill="#8a919e" font-size="11">cortex.utils — data, gradcheck, weights</text>
+    <text x="66" y="228" fill="#5b6270" font-size="10.5">pure Python, no numeric work of its own</text>
+    <text x="66" y="248" fill="#8f7bff" font-size="10.5">python/cortex/</text>
+
+    <!-- bindings -->
+    <rect x="408" y="110" width="200" height="152" fill="#0c0e13" stroke="#222734"/>
+    <text x="426" y="136" fill="#d5d9e0" font-size="13" letter-spacing="2">BINDINGS</text>
+    <text x="426" y="162" fill="#8a919e" font-size="11">pybind11 module</text>
+    <text x="426" y="184" fill="#8a919e" font-size="11">Tensor, operators,</text>
+    <text x="426" y="204" fill="#8a919e" font-size="11">numpy bridge,</text>
+    <text x="426" y="224" fill="#8a919e" font-size="11">graph snapshot</text>
+    <text x="426" y="248" fill="#8f7bff" font-size="10.5">bindings/module.cpp</text>
+
+    <!-- C++ core -->
+    <rect x="638" y="110" width="380" height="152" fill="#0c0e13" stroke="#343b4d"/>
+    <text x="656" y="136" fill="#d5d9e0" font-size="13" letter-spacing="2">C++20 ENGINE</text>
+    <rect x="656" y="150" width="168" height="44" fill="#101319" stroke="#252b38"/>
+    <text x="668" y="170" fill="#aab1bf" font-size="11">tensor.cpp</text>
+    <text x="668" y="185" fill="#5b6270" font-size="9.5">shape · strides · views</text>
+    <rect x="834" y="150" width="168" height="44" fill="#101319" stroke="#252b38"/>
+    <text x="846" y="170" fill="#aab1bf" font-size="11">ops.cpp</text>
+    <text x="846" y="185" fill="#5b6270" font-size="9.5">kernels · backward rules</text>
+    <rect x="656" y="204" width="168" height="44" fill="#101319" stroke="#252b38"/>
+    <text x="668" y="224" fill="#aab1bf" font-size="11">conv.cpp</text>
+    <text x="668" y="239" fill="#5b6270" font-size="9.5">im2col-style convolution</text>
+    <rect x="834" y="204" width="168" height="44" fill="#101319" stroke="#252b38"/>
+    <text x="846" y="224" fill="#aab1bf" font-size="11">memory.cpp</text>
+    <text x="846" y="239" fill="#5b6270" font-size="9.5">aligned, refcounted buffers</text>
+
+    <!-- Studio -->
+    <rect x="48" y="306" width="330" height="140" fill="#0c0e13" stroke="#222734"/>
+    <text x="66" y="332" fill="#d5d9e0" font-size="13" letter-spacing="2">CORTEX STUDIO</text>
+    <text x="66" y="358" fill="#8a919e" font-size="11">React + TypeScript + D3</text>
+    <text x="66" y="380" fill="#8a919e" font-size="11">training, graph, tensors,</text>
+    <text x="66" y="400" fill="#8a919e" font-size="11">activations, benchmarks</text>
+    <text x="66" y="424" fill="#5b6270" font-size="10.5">studio/frontend/</text>
+
+    <rect x="408" y="306" width="200" height="140" fill="#0c0e13" stroke="#222734"/>
+    <text x="426" y="332" fill="#d5d9e0" font-size="13" letter-spacing="2">FASTAPI</text>
+    <text x="426" y="358" fill="#8a919e" font-size="11">REST + SSE streams</text>
+    <text x="426" y="380" fill="#8a919e" font-size="11">threaded runs</text>
+    <text x="426" y="400" fill="#8a919e" font-size="11">real telemetry</text>
+    <text x="426" y="424" fill="#8f7bff" font-size="10.5">studio/backend/</text>
+
+    <!-- memory + threads -->
+    <rect x="638" y="306" width="380" height="140" fill="#0c0e13" stroke="#222734"/>
+    <text x="656" y="332" fill="#d5d9e0" font-size="13" letter-spacing="2">PLATFORM</text>
+    <text x="656" y="358" fill="#8a919e" font-size="11">Windows 11 · Linux (CI)</text>
+    <text x="656" y="380" fill="#8a919e" font-size="11">worker pool on std::thread</text>
+    <text x="656" y="400" fill="#8a919e" font-size="11">float32 / float64 buffers</text>
+    <text x="656" y="424" fill="#5b6270" font-size="10.5">no CUDA, no BLAS dependency</text>
+
+    <!-- arrows -->
+    <g stroke="#2f3646" stroke-width="1.2" fill="none">
+      <path d="M378 186 L404 186"/><path d="M401 182 L405 186 L401 190"/>
+      <path d="M608 186 L634 186"/><path d="M631 182 L635 186 L631 190"/>
+      <path d="M378 376 L404 376"/><path d="M401 372 L405 376 L401 380"/>
+      <path d="M608 376 L634 376"/><path d="M631 372 L635 376 L631 380"/>
+      <path d="M572 250 L572 306" stroke-dasharray="3 3"/>
+      <path d="M828 250 L828 306" stroke-dasharray="3 3"/>
+    </g>
+    <text x="584" y="284" fill="#4c5364" font-size="9.5">same engine</text>
+
+    <!-- verification -->
+    <rect x="48" y="486" width="970" height="118" fill="#0a0c10" stroke="#1c212c"/>
+    <text x="66" y="512" fill="#8a919e" font-size="11" letter-spacing="2">VERIFICATION</text>
+    <text x="66" y="540" fill="#5b6270" font-size="11">ctest · 28 native tests</text>
+    <text x="286" y="540" fill="#5b6270" font-size="11">pytest · 53 Python tests</text>
+    <text x="506" y="540" fill="#5b6270" font-size="11">vitest · frontend units</text>
+    <text x="726" y="540" fill="#5b6270" font-size="11">GitHub Actions</text>
+    <text x="66" y="568" fill="#4c5364" font-size="10.5">finite-difference gradient checks on float64 tensors for every differentiable operation</text>
+    <text x="66" y="588" fill="#4c5364" font-size="10.5">serialisation hash check · memory-leak regression test · benchmark script with measured results</text>
+  </g>
+</svg>
