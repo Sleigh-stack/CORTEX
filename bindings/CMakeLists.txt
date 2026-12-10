@@ -9,7 +9,17 @@ if(MINGW)
   target_link_options(_C PRIVATE -static-libgcc -static-libstdc++ -static)
 endif()
 
+# The extension must land in python/cortex so it can be imported without an install
+# step. Multi-config generators (Visual Studio) append a per-config subdirectory, so
+# the directory is set for every configuration as well as the base property.
+set(CORTEX_MODULE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../python/cortex")
 set_target_properties(_C PROPERTIES
-  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../python/cortex"
-  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../python/cortex"
+  LIBRARY_OUTPUT_DIRECTORY "${CORTEX_MODULE_DIR}"
+  RUNTIME_OUTPUT_DIRECTORY "${CORTEX_MODULE_DIR}"
 )
+foreach(config "" _DEBUG _RELEASE _RELWITHDEBINFO _MINSIZEREL)
+  set_target_properties(_C PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY${config} "${CORTEX_MODULE_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY${config} "${CORTEX_MODULE_DIR}"
+  )
+endforeach()
