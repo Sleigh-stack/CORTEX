@@ -85,6 +85,7 @@ export function GraphPanel({ run }: Props) {
           <span>right to left: forward order</span>
         </div>
         <div style={{ overflowX: "auto", overflowY: "hidden", border: "1px solid var(--line-soft)", background: "#080a0d" }}>
+        <div className="graph-scroll">
         <svg
           width={layout.width}
           height={layout.height}
@@ -128,6 +129,7 @@ export function GraphPanel({ run }: Props) {
             );
           })}
         </svg>
+        </div>
         </div>
         <div className="mono dim" style={{ fontSize: 10, marginTop: 10 }}>
           Captured from the last measured forward pass. Nodes are the engine's gradient functions; edges show how

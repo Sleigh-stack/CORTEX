@@ -100,7 +100,7 @@ async function main() {
     const clickTab = async (label) => {
       await client.send("Runtime.evaluate", {
         expression: `(() => {
-          const tab = [...document.querySelectorAll('.tab')].find(t => t.textContent.trim().toLowerCase() === '${label}');
+          const tab = [...document.querySelectorAll('.tab')].find(t => t.textContent.trim().toLowerCase().includes('${label}'));
           if (tab) tab.click();
           return Boolean(tab);
         })()`,

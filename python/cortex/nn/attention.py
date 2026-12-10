@@ -28,23 +28,8 @@ def _merge_heads(x: Tensor, batch: int, length: int, heads: int, head_dim: int) 
 
 
 def _batched_matmul(a: Tensor, b: Tensor) -> Tensor:
-    """[B, H, T, D] x [B, H, D, S] -> [B, H, T, S] using the 2-D kernel.
-
-    ``[B, H, T, D]`` is already in memory order for a ``[B*H, T, D]`` reshape, so
-    each head only needs its own matrix product; the results are written back
-    into a preallocated output view.
-    """
-    batch, heads = a.size(0), a.size(1)
-    rows, inner = a.size(2), a.size(3)
-    cols = b.size(3)
-    a2 = a.reshape([batch * heads, rows, inner])
-    b2 = b.reshape([batch * heads, inner, cols])
-    out = C.zeros([batch * heads, rows, cols], a.dtype)
-    for i in range(batch * heads):
-        piece = C.matmul(a2.narrow(0, i, 1).reshape([rows, inner]),
-                         b2.narrow(0, i, 1).reshape([inner, cols]))
-        out.narrow(0, i, 1).reshape([rows, cols]).copy_(piece)
-    return out.reshape([batch, heads, rows, cols])
+    """[B, H, T, D] x [B, H, D, S] -> [B, H, T, S] in one native call."""
+    return C.batched_matmul(a, b)
 
 
 class MultiheadAttention(Module):

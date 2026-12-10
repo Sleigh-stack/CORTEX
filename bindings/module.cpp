@@ -230,6 +230,8 @@ PYBIND11_MODULE(_C, m) {
   m.def("sigmoid", [](const TensorPtr& a) { return cortex::sigmoid(a); });
   m.def("tanh", [](const TensorPtr& a) { return cortex::tanh_op(a); });
   m.def("matmul", [](const TensorPtr& a, const TensorPtr& b) { return cortex::matmul(a, b); });
+  m.def("batched_matmul",
+        [](const TensorPtr& a, const TensorPtr& b) { return cortex::batched_matmul(a, b); });
   m.def("sum", [](const TensorPtr& t) { return sum(t); });
   m.def("sum", [](const TensorPtr& t, std::int64_t dim, bool keepdim) { return sum(t, dim, keepdim); },
         py::arg("tensor"), py::arg("dim"), py::arg("keepdim") = false);

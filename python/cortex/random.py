@@ -37,8 +37,7 @@ def _shape_tuple(shape: Shape) -> tuple[int, ...]:
 def randn(shape: Shape, dtype: str = "float32", requires_grad: bool = False) -> Tensor:
     """Standard normal samples."""
     data = _GENERATOR.standard_normal(_shape_tuple(shape))
-    if dtype == "float64":
-        data = data.astype(np.float64)
+    data = data.astype(np.float64 if dtype == "float64" else np.float32)
     return from_numpy(data, requires_grad)
 
 

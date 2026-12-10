@@ -49,14 +49,18 @@ from ._C import (
     graph_node_count,
     from_numpy,
     div,
+    batched_matmul,
 )
 from . import functional, nn, optim, utils
 from . import functional as F
+from .context import enable_grad, no_grad
 from .random import manual_seed, rand, randint, randn, uniform
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "Tensor",
+    "no_grad",
+    "enable_grad",
     "functional",
     "nn",
     "optim",
@@ -73,6 +77,7 @@ __all__ = [
     "arange",
     "from_numpy",
     "matmul",
+    "batched_matmul",
     "softmax",
     "log_softmax",
     "layer_norm",

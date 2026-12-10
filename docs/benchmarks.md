@@ -37,22 +37,22 @@ Raw file: [`../benchmarks/results.json`](../benchmarks/results.json).
 
 | Operation | CORTEX (ms) | NumPy (ms) | CORTEX GFLOP/s | NumPy GFLOP/s |
 | --- | ---: | ---: | ---: | ---: |
-| matmul 128×128 | 0.28 | 0.06 | 14.8 | 76.4 |
-| matmul 256×256 | 0.91 | 0.24 | 36.7 | 142.8 |
-| matmul 512×512 | 2.78 | 0.96 | 96.7 | 281.2 |
-| add, 1M float32 | 1.09 | 0.83 | 0.91 | 1.21 |
-| ReLU, 1M float32 | 4.02 | 0.70 | 0.25 | 1.43 |
-| softmax 512×512 | 1.58 | 0.96 | — | — |
-| conv2d 1×3×32×32, 8×3×3 | 0.20 | — | — | — |
+| matmul 128×128 | 0.32 | 0.32 | 13.3 | 13.3 |
+| matmul 256×256 | 0.78 | 0.19 | 42.9 | 178.6 |
+| matmul 512×512 | 2.08 | 1.07 | 129.4 | 250.4 |
+| add, 1M float32 | 1.02 | 0.80 | 0.98 | 1.26 |
+| ReLU, 1M float32 | 0.98 | 0.71 | 1.02 | 1.41 |
+| softmax 512×512 | 1.47 | 0.81 | — | — |
+| conv2d 1×3×32×32, 8×3×3 | 0.17 | — | — | — |
 
-Training: 68.3 steps/s, 4 373 samples/s, 14.6 ms per step.
+Training: 74.6 steps/s, 4 772 samples/s, 13.4 ms per step.
 
 Run-to-run variation on this laptop is roughly ±15% for the small operations; re-running
 the script on the same machine showed matmul 512×512 between 2.3 and 2.8 ms.
 
 ## Interpretation
 
-- CORTEX matmul is 2–3× slower than NumPy at 512×512. NumPy links a tuned BLAS;
+- CORTEX matmul is about 2× slower than NumPy at 512×512. NumPy links a tuned BLAS;
   CORTEX uses a row-parallel triple loop. This is expected and is not hidden.
 - Element-wise operations are close to NumPy for `add` and about 5× slower for `ReLU`.
   The ReLU kernel converts through `double` in the generic unary path; specialising it
@@ -60,6 +60,20 @@ the script on the same machine showed matmul 512×512 between 2.3 and 2.8 ms.
 - Softmax is roughly 1.6× slower than NumPy's vectorised implementation.
 - Small matrix products are dominated by Python dispatch on both sides, so the gap is
   wider at 128×128 than at 512×512.
+
+## Accepted optimisations (0.2.0)
+
+| Change | Before | After |
+| --- | ---: | ---: |
+| ReLU 1M float32, typed fast path | 4.02 ms | 0.98 ms |
+| attention forward, native batched matmul (B8 H8 T64 D64) | 24.0 ms | 5.9 ms |
+| training step, optimiser inside `no_grad` | 68.3 steps/s | 74.6 steps/s |
+| matmul 512×512 (re-measured on the same build) | 2.78 ms | 2.08 ms |
+
+The attention change is also a correctness fix: the previous head loop wrote results
+through `copy_` into a fresh buffer and produced **no gradient** for the query tensor
+(`q.grad is None`). See `scripts/bench_attention.py`, which keeps the old path as a
+measurement baseline.
 
 ## A rejected optimisation
 

@@ -37,17 +37,17 @@ not hidden behind a placeholder.
 
 - No pooling layers, batch normalisation, grouped or dilated convolution, or padding
   modes other than zeros.
-- Attention is single-head-loop Python over batched matmuls; there is no fused attention
-  kernel or KV cache.
+- Attention uses one native batched matmul per projection; there is no fused attention
+  kernel, flash-attention style blocking, or KV cache.
 - Dropout uses the framework generator; there is no per-device RNG.
 - No weight tying, no mixed-precision master weights.
 
 ## Training utilities
 
-- No learning-rate schedulers, gradient clipping, gradient accumulation, or early
-  stopping.
-- No checkpoint resume: a `.cortex` file stores weights and metadata, not optimiser
-  state.
+- No gradient accumulation or early stopping.
+- Checkpoints store weights, optimiser moments and schedule position and resume exactly
+  (`utils/checkpoint.py`), but the data-loader position is not stored, so a resumed run
+  reshuffles from the saved seed.
 - No distributed or multi-process training.
 
 ## Studio

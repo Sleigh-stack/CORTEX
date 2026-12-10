@@ -88,11 +88,13 @@ def layer_norm(x: Tensor, weight: Tensor, bias: Tensor, eps: float = 1e-5) -> Te
 
 
 def scaled_dot_product_attention(q: Tensor, k: Tensor, v: Tensor, mask: Tensor | None = None) -> Tensor:
-    """q, k, v: [B, H, T, Dh]; mask: [T, T] with 1 for visible positions."""
+    """q, k, v: [B, H, T, Dh]; mask: additive [T, T], 0 visible and a large
+    negative value for blocked positions (see nn.causal_mask)."""
     scale = 1.0 / (q.size(-1) ** 0.5)
-    scores = C.matmul(q, k.transpose(-1, -2)) * scale
+    kt = k.transpose(q.ndim - 1, q.ndim - 2)
+    mm = C.batched_matmul if q.ndim > 2 else C.matmul
+    scores = mm(q, kt) * scale
     if mask is not None:
-        neg = (mask * -1.0 + 1.0) * -1e9
-        scores = scores + neg
+        scores = scores + mask
     weights = C.softmax(scores, -1)
-    return C.matmul(weights, v)
+    return mm(weights, v)

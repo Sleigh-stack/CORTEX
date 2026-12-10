@@ -6,6 +6,7 @@ from typing import Iterable, List
 
 from .. import _C as C
 from .._C import Tensor
+from ..context import no_grad
 
 
 class Optimizer:
@@ -39,17 +40,18 @@ class SGD(Optimizer):
         self.buffers = [C.zeros(list(p.shape), p.dtype) for p in self.params] if momentum else []
 
     def step(self) -> None:
-        for i, p in enumerate(self.params):
-            g = p.grad
-            if g is None:
-                continue
-            if self.momentum:
-                buf = self.buffers[i]
-                buf.mul_(self.momentum)
-                buf.add_(g, 1.0)
-                p.add_(buf, -self.lr)
-            else:
-                p.add_(g, -self.lr)
+        with no_grad():
+            for i, p in enumerate(self.params):
+                g = p.grad
+                if g is None:
+                    continue
+                if self.momentum:
+                    buf = self.buffers[i]
+                    buf.mul_(self.momentum)
+                    buf.add_(g, 1.0)
+                    p.add_(buf, -self.lr)
+                else:
+                    p.add_(g, -self.lr)
         self._increment()
 
 
@@ -67,20 +69,21 @@ class Adam(Optimizer):
         self._increment()
         bias1 = 1.0 - self.beta1 ** self.steps
         bias2 = 1.0 - self.beta2 ** self.steps
-        for i, p in enumerate(self.params):
-            g = p.grad
-            if g is None:
-                continue
-            if self.weight_decay and not isinstance(self, AdamW):
-                g = g + p * self.weight_decay
-            m = self.m[i]
-            v = self.v[i]
-            m.copy_((m * self.beta1) + (g * (1.0 - self.beta1)))
-            v.copy_((v * self.beta2) + ((g * g) * (1.0 - self.beta2)))
-            m_hat = m * (1.0 / bias1)
-            v_hat = v * (1.0 / bias2)
-            update = m_hat * (1.0 / (C.sqrt(v_hat) + self.eps))
-            p.add_(update, -self.lr)
+        with no_grad():
+            for i, p in enumerate(self.params):
+                g = p.grad
+                if g is None:
+                    continue
+                if self.weight_decay and not isinstance(self, AdamW):
+                    g = g + p * self.weight_decay
+                m = self.m[i]
+                v = self.v[i]
+                m.copy_((m * self.beta1) + (g * (1.0 - self.beta1)))
+                v.copy_((v * self.beta2) + ((g * g) * (1.0 - self.beta2)))
+                m_hat = m * (1.0 / bias1)
+                v_hat = v * (1.0 / bias2)
+                update = m_hat * (1.0 / (C.sqrt(v_hat) + self.eps))
+                p.add_(update, -self.lr)
 
 
 class AdamW(Adam):
@@ -90,17 +93,18 @@ class AdamW(Adam):
         self._increment()
         bias1 = 1.0 - self.beta1 ** self.steps
         bias2 = 1.0 - self.beta2 ** self.steps
-        for i, p in enumerate(self.params):
-            g = p.grad
-            if g is None:
-                continue
-            m = self.m[i]
-            v = self.v[i]
-            m.copy_((m * self.beta1) + (g * (1.0 - self.beta1)))
-            v.copy_((v * self.beta2) + ((g * g) * (1.0 - self.beta2)))
-            m_hat = m * (1.0 / bias1)
-            v_hat = v * (1.0 / bias2)
-            update = m_hat * (1.0 / (C.sqrt(v_hat) + self.eps))
-            if self.weight_decay:
-                p.add_(p, -self.lr * self.weight_decay)
-            p.add_(update, -self.lr)
+        with no_grad():
+            for i, p in enumerate(self.params):
+                g = p.grad
+                if g is None:
+                    continue
+                m = self.m[i]
+                v = self.v[i]
+                m.copy_((m * self.beta1) + (g * (1.0 - self.beta1)))
+                v.copy_((v * self.beta2) + ((g * g) * (1.0 - self.beta2)))
+                m_hat = m * (1.0 / bias1)
+                v_hat = v * (1.0 / bias2)
+                update = m_hat * (1.0 / (C.sqrt(v_hat) + self.eps))
+                if self.weight_decay:
+                    p.add_(p, -self.lr * self.weight_decay)
+                p.add_(update, -self.lr)

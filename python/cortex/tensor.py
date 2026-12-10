@@ -43,33 +43,12 @@ def numpy(t: Tensor) -> np.ndarray:
 
 
 def batch_matmul(a: Tensor, b: Tensor) -> Tensor:
-    """Matrix multiply the last two dimensions, looping over leading ones.
-
-    The native kernel is 2-D, so batched products are unrolled here. This keeps
-    the engine small and is fast enough for the models shipped with CORTEX.
-    """
-    from ._C import matmul
+    """Matrix multiply the last two dimensions, batching over leading ones."""
+    from ._C import batched_matmul, matmul
 
     if a.ndim == 2 and b.ndim == 2:
         return matmul(a, b)
-    a_shape = list(a.shape)
-    b_shape = list(b.shape)
-    batch = a_shape[:-2]
-    if b_shape[:-2] != batch:
-        raise ValueError(f"batch_matmul: batch dims differ: {a_shape} vs {b_shape}")
-    m, k = a_shape[-2], a_shape[-1]
-    n = b_shape[-1]
-    count = 1
-    for d in batch:
-        count *= d
-    a2 = a.reshape([count, m, k])
-    b2 = b.reshape([count, k, n])
-    out = None
-    for i in range(count):
-        piece = matmul(a2[i], b2[i])
-        out = piece.unsqueeze(0) if out is None else concat([out, piece.unsqueeze(0)], dim=0)
-    assert out is not None
-    return out.reshape(batch + [m, n])
+    return batched_matmul(a, b)
 
 
 def concat(tensors: Sequence[Tensor], dim: int = 0) -> Tensor:

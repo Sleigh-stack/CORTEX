@@ -36,6 +36,8 @@ TensorPtr tanh_op(const TensorPtr& a);
 
 // linear algebra
 TensorPtr matmul(const TensorPtr& a, const TensorPtr& b);
+// a: [..., M, K], b: [..., K, N]; leading dimensions must match exactly.
+TensorPtr batched_matmul(const TensorPtr& a, const TensorPtr& b);
 
 // reductions
 TensorPtr sum(const TensorPtr& a);

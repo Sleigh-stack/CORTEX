@@ -1,0 +1,45 @@
+name: Bug report
+description: Something computes the wrong value, crashes, or leaks memory.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CORTEX is a numerical library. A minimal reproducing snippet with the expected
+        and actual numbers is more useful than a screenshot.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: Include the exact error text and traceback in full.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: For numerical issues, give expected and actual values.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Smallest code that shows the problem, plus the command you ran.
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CORTEX version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Windows 11, MinGW-w64 GCC 16.2, Python 3.12.10, 16 threads"
+    validations:
+      required: true

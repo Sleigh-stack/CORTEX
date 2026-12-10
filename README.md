@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <code>C++20 engine</code> · <code>Python API</code> · <code>Apache-2.0</code> · <code>CPU only</code> · <code>v0.1.0</code>
+  <code>C++20 engine</code> · <code>Python API</code> · <code>Apache-2.0</code> · <code>CPU only</code> · <code>v0.2.0</code>
 </p>
 
 **CORTEX is a machine learning framework written from first principles.** The tensor
@@ -44,8 +44,9 @@ those numbers look like while a model is training.
 | **Kernels** | Element-wise arithmetic, matrix multiplication, reductions, softmax, log-softmax, layer normalisation, cross-entropy, embeddings, index select, 2-D convolution | `core/src/ops.cpp`, `core/src/conv.cpp` |
 | **Autograd** | Dynamic graph construction, topological traversal, reverse-mode backpropagation, gradient accumulation, detach, no-grad mode, view-aware scattering | `core/src/tensor.cpp`, `core/src/ops.cpp` |
 | **Neural API** | Linear, Conv2d, Embedding, LayerNorm, Dropout, activations, Sequential, MSE, cross-entropy, multi-head attention, transformer block, positional encoding | `python/cortex/nn/` |
-| **Optimisers** | SGD, momentum, Adam, AdamW, all written against the public tensor operations | `python/cortex/optim/` |
+| **Optimisers** | SGD, momentum, Adam, AdamW, gradient clipping, step / exponential / cosine / warm-up-cosine schedules, all written against the public tensor operations | `python/cortex/optim/` |
 | **Memory** | 64-byte aligned allocation, reference-counted storage, live and peak byte accounting, leak regression test | `core/src/memory.cpp` |
+| **Training utilities** | `no_grad` / `enable_grad`, checkpoint save and resume (weights, optimiser moments, schedule position, step), parameter statistics and summaries | `python/cortex/context.py`, `utils/checkpoint.py`, `utils/analysis.py` |
 | **Studio** | FastAPI backend with real training threads and SSE, React/TypeScript/D3 interface for loss, graphs, tensors, activations and benchmarks | `studio/` |
 
 Every number in the interface comes from a computation that happened, not from a mock.
@@ -195,25 +196,26 @@ Best of five runs. Raw output: [`benchmarks/results.json`](benchmarks/results.js
 
 | Operation | CORTEX | NumPy | CORTEX GFLOP/s | NumPy GFLOP/s |
 | --- | ---: | ---: | ---: | ---: |
-| matmul 128×128 | 0.28 ms | 0.06 ms | 14.8 | 76.4 |
-| matmul 256×256 | 0.91 ms | 0.24 ms | 36.7 | 142.8 |
-| matmul 512×512 | 2.78 ms | 0.96 ms | 96.7 | 281.2 |
-| add, 1M float32 | 1.09 ms | 0.83 ms | 0.91 | 1.21 |
-| ReLU, 1M float32 | 4.02 ms | 0.70 ms | 0.25 | 1.43 |
-| softmax 512×512 | 1.58 ms | 0.96 ms | — | — |
-| conv2d 1×3×32×32, 8 filters 3×3 | 0.20 ms | — | — | — |
+| matmul 128×128 | 0.32 ms | 0.32 ms | 13.3 | 13.3 |
+| matmul 256×256 | 0.78 ms | 0.19 ms | 42.9 | 178.6 |
+| matmul 512×512 | 2.08 ms | 1.07 ms | 129.4 | 250.4 |
+| add, 1M float32 | 1.02 ms | 0.80 ms | 0.98 | 1.26 |
+| ReLU, 1M float32 | 0.98 ms | 0.71 ms | 1.02 | 1.41 |
+| softmax 512×512 | 1.47 ms | 0.81 ms | — | — |
+| conv2d 1×3×32×32, 8 filters 3×3 | 0.17 ms | — | — | — |
 
 Training throughput, 784→256→10 MLP, batch 64, Adam:
 
 | Measurement | Result |
 | --- | ---: |
-| Steps per second | 68.3 |
-| Samples per second | 4 373 |
-| Milliseconds per step | 14.6 |
+| Steps per second | 74.6 |
+| Samples per second | 4 772 |
+| Milliseconds per step | 13.4 |
 
 **CORTEX is slower than NumPy, and that is reported as measured.** NumPy calls OpenBLAS
 with hand-tuned blocked kernels; the CORTEX matmul is a straightforward triple loop with
-row-level multithreading and no external BLAS. The point of this project is a framework
+row-level multithreading and no external BLAS. Element-wise operations after the 0.2.0
+ReLU fast path are within 1.4× of NumPy. The point of this project is a framework
 whose entire path — allocation, layout, gradient, update — is readable and inspectable,
 not to win a BLAS comparison. PyTorch was not installed in the environment where these
 numbers were taken, so no PyTorch figure is claimed.
@@ -222,7 +224,7 @@ numbers were taken, so no PyTorch figure is claimed.
 
 ```bash
 export PYTHONPATH="$PWD/python"
-python -m pytest tests -q          # 53 Python tests
+python -m pytest tests -q          # 70 Python tests
 cd build && ctest                  # 28 native tests (GoogleTest)
 cd studio/frontend && npm test     # frontend unit tests
 ```
@@ -234,7 +236,9 @@ The suites cover:
   convolution, embedding and cross-entropy;
 - layer shapes, attention causality, optimiser convergence, state-dict round trips;
 - serialisation integrity (a flipped byte is rejected by the stored SHA-256);
-- an end-to-end leak test that asserts tensor memory stays flat over 60 training steps.
+- an end-to-end leak test that asserts tensor memory stays flat over 60 training steps;
+- `scripts/audit_numerics.py`, 31 independent checks against NumPy references and finite
+  differences, including batched attention, convolution gradients and optimiser updates.
 
 ## Examples
 
@@ -260,8 +264,8 @@ mixed precision. See [docs/limitations.md](docs/limitations.md).
 
 ## Limitations
 
-- Matmul is a portable triple loop; it is ~2–3× slower than OpenBLAS at 512×512.
-- Batched matrix multiplication is looped in Python (`cortex.tensor.batch_matmul`).
+- Matmul is a portable triple loop; it is slower than OpenBLAS at 512×512 (2.08 ms vs 1.07 ms).
+- Batched matrix multiplication is a native kernel but does not broadcast batch dimensions.
 - Element-wise kernels run on one thread: thread creation cost measured higher than
   the work for vector sizes up to one million elements.
 - Autograd keeps the full graph of the current step only; there is no checkpointing.
@@ -271,6 +275,7 @@ mixed precision. See [docs/limitations.md](docs/limitations.md).
 
 ## Documentation
 
+- [Engineering guide](docs/ENGINEERING_GUIDE.md) — teaches the framework from first principles
 - [Architecture](docs/architecture.md) — tensor layout, graph engine, kernels, memory
 - [API reference](docs/api.md) — public modules and functions
 - [Benchmarks](docs/benchmarks.md) — methodology and raw numbers

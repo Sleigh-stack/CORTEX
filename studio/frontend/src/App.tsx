@@ -30,6 +30,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>("training");
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [showKeys, setShowKeys] = useState(false);
   const sourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
@@ -102,13 +103,13 @@ export function App() {
         } else if (type === "status") {
           const status = String(event.status);
           setRun((previous) => (previous ? { ...previous, status } : previous));
-          if (!RUNNING.has(status)) {
-            setRefreshKey((key) => key + 1);
-            api.snapshot(runId).then((fresh) => {
-              setRun(fresh);
-              setMetrics(fresh.history);
-            }).catch(() => undefined);
-          }
+          // A run reports its parameter count and architecture only after the model
+          // exists, so refresh the snapshot on every status change.
+          setRefreshKey((key) => key + 1);
+          api.snapshot(runId).then((fresh) => {
+            setRun(fresh);
+            setMetrics(fresh.history);
+          }).catch(() => undefined);
         } else if (type === "error") {
           setError(String(event.message));
         }
@@ -135,6 +136,30 @@ export function App() {
   }, []);
 
   const running = run !== null && RUNNING.has(run.status);
+
+  // Keyboard control: 1-6 select a panel, R starts a run, S stops it, ? lists keys.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA")) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key >= "1" && event.key <= String(TABS.length)) {
+        setTab(TABS[Number(event.key) - 1]);
+      } else if (event.key === "r" || event.key === "R") {
+        if (!running) void start();
+      } else if (event.key === "s" || event.key === "S") {
+        if (running) stop();
+      } else if (event.key === "?") {
+        setShowKeys((open) => !open);
+      } else if (event.key === "Escape") {
+        setShowKeys(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [running, start, stop]);
 
   return (
     <div className="app">
@@ -182,15 +207,37 @@ export function App() {
             </div>
           </div>
 
-          <div className="tabs">
-            {TABS.map((name) => (
-              <button key={name} className={`tab ${tab === name ? "active" : ""}`} onClick={() => setTab(name)}>
+          <div className="tabs" role="tablist" aria-label="Studio panels">
+            {TABS.map((name, index) => (
+              <button
+                key={name}
+                role="tab"
+                aria-selected={tab === name}
+                aria-controls={`panel-${name}`}
+                title={`${name} (${index + 1})`}
+                className={`tab ${tab === name ? "active" : ""}`}
+                onClick={() => setTab(name)}
+              >
+                <span className="tab-index">{index + 1}</span>
                 {name}
               </button>
             ))}
+            <div className="spacer" />
+            <button className="tab ghost" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (?)">
+              keys
+            </button>
           </div>
 
-          <div className="content">
+          {error ? (
+            <div className="toast" role="alert">
+              <span>{error}</span>
+              <button onClick={() => setError(null)} aria-label="Dismiss error">
+                dismiss
+              </button>
+            </div>
+          ) : null}
+
+          <div className="content" id={`panel-${tab}`} role="tabpanel">
             {tab === "training" ? <TrainingPanel run={run} metrics={metrics} /> : null}
             {tab === "graph" ? <GraphPanel run={run} /> : null}
             {tab === "tensors" ? <TensorPanel runId={run?.id ?? null} active={running} step={run?.step ?? 0} /> : null}
@@ -198,6 +245,22 @@ export function App() {
             {tab === "benchmarks" ? <BenchPanel /> : null}
             {tab === "history" ? <HistoryPanel onOpen={openHistory} refreshKey={refreshKey} /> : null}
           </div>
+
+          {showKeys ? (
+            <div className="keyhelp" role="dialog" aria-label="Keyboard shortcuts" onClick={() => setShowKeys(false)}>
+              <div className="keyhelp-card" onClick={(event) => event.stopPropagation()}>
+                <h2>Keyboard</h2>
+                <dl>
+                  <div><dt>1 – 6</dt><dd>switch panel</dd></div>
+                  <div><dt>R</dt><dd>start a run</dd></div>
+                  <div><dt>S</dt><dd>stop the run</dd></div>
+                  <div><dt>?</dt><dd>open or close this list</dd></div>
+                  <div><dt>Esc</dt><dd>close</dd></div>
+                </dl>
+                <button onClick={() => setShowKeys(false)}>close</button>
+              </div>
+            </div>
+          ) : null}
         </main>
       </div>
     </div>
